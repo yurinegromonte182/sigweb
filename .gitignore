@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+dados/*.shp
+dados/*.dbf
+dados/*.shx
+dados/*.prj
+dados/*.cpg
+dados/*.qix
+dados/*.qmd
+dados/*.tif
+dados/ortomosaico_tiles/

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoUrban SIGWeb — Cadastro Municipal</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabeçalho -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">SIGWeb</span>
+        <div>
+          <h1 id="app-title">GeoUrban — Junco do Seridó</h1>
+          <small id="data-source-badge" class="source-pill">Fonte: Dados locais (GeoJSON)</small>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="quick-search-wrap">
+          <input
+            id="global-search-input"
+            type="search"
+            placeholder="Pesquisar lote, quadra, rua ou cota..."
+            autocomplete="off"
+          />
+          <button id="global-search-btn" class="btn btn-primary" type="button">Buscar</button>
+        </div>
+        <button id="btn-fit-extent" class="btn btn-secondary" type="button" title="Centralizar no município">
+          Centralizar
+        </button>
+        <button id="btn-toggle-table" class="btn btn-accent" type="button">
+          Tabela de Atributos
+        </button>
+      </div>
+    </header>
+
+    <!-- Corpo principal -->
+    <div class="workspace">
+      <!-- Painel lateral de camadas -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-section">
+          <h2>Mapas Base</h2>
+          <div class="basemap-list">
+            <label class="radio-row">
+              <input type="radio" name="basemap" value="google_sat" checked />
+              <span>Google Satélite</span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="basemap" value="google_hybrid" />
+              <span>Google Híbrido (com rótulos)</span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="basemap" value="osm" />
+              <span>OpenStreetMap</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h2>Ortomosaico</h2>
+          <div class="layer-card">
+            <div class="layer-header">
+              <label class="check-row">
+                <input id="toggle-ortho" type="checkbox" checked />
+                <span class="swatch swatch-ortho"></span>
+                <span>Ortomosaico Drone</span>
+              </label>
+              <span id="ortho-status" class="count-badge">XYZ</span>
+            </div>
+            <div class="opacity-row">
+              <label for="ortho-opacity">Opacidade: <strong id="ortho-opacity-val">100%</strong></label>
+              <input id="ortho-opacity" type="range" min="0" max="100" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h2>Camadas Vetoriais</h2>
+          <div id="vector-layers-list" class="layers-list"></div>
+        </div>
+
+        <div class="sidebar-section sidebar-footer">
+          <div id="coords-readout" class="coords-box">Lat: — | Lon: — | Zoom: —</div>
+        </div>
+      </aside>
+
+      <!-- Área mapa + tabela inferior -->
+      <main class="main-area">
+        <div id="map" class="map-canvas"></div>
+
+        <!-- Painel da Tabela de Atributos -->
+        <section id="attribute-panel" class="attribute-panel">
+          <div class="table-toolbar">
+            <div id="table-tabs" class="table-tabs"></div>
+
+            <div class="table-controls">
+              <input
+                id="table-search-input"
+                type="search"
+                placeholder="Pesquisar na tabela de atributos..."
+                autocomplete="off"
+              />
+              <label class="filter-map-check" title="Exibir no mapa apenas as feições filtradas">
+                <input id="table-filter-map" type="checkbox" />
+                <span>Filtrar no mapa</span>
+              </label>
+              <button id="table-clear-btn" class="btn btn-small btn-secondary" type="button">Limpar</button>
+              <button id="table-export-csv" class="btn btn-small btn-secondary" type="button">CSV</button>
+              <button id="table-close-btn" class="btn btn-small btn-secondary" type="button" title="Fechar tabela">✕</button>
+            </div>
+          </div>
+
+          <div class="table-meta">
+            <span id="table-status-text">Carregando camadas...</span>
+            <div class="pagination">
+              <button id="page-prev" class="btn btn-small btn-secondary" type="button">◀</button>
+              <span id="page-info">1 / 1</span>
+              <button id="page-next" class="btn btn-small btn-secondary" type="button">▶</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table id="attribute-table">
+              <thead id="attribute-thead"></thead>
+              <tbody id="attribute-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
