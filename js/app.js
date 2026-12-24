@@ -209,18 +209,29 @@
     if (useSupabase) {
       const base = CFG.SUPABASE_URL.replace(/\/+$/, "");
       const muniId = CFG.MUNICIPIO_ID || 1;
-      const url = `${base}/rest/v1/vw_sigweb_camadas?select=id,codigo,geojson,props&camada=eq.${def.key}&municipio_id=eq.${muniId}`;
-      const resp = await fetch(url, {
-        headers: {
-          apikey: CFG.SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`,
-        },
-      });
-      if (!resp.ok) throw new Error(`Supabase HTTP ${resp.status}`);
-      const rows = await resp.json();
+      const pageSize = 1000;
+      const allRows = [];
+      let offset = 0;
+
+      while (true) {
+        const url = `${base}/rest/v1/vw_sigweb_camadas?select=id,codigo,geojson,props&camada=eq.${def.key}&municipio_id=eq.${muniId}&order=id.asc`;
+        const resp = await fetch(url, {
+          headers: {
+            apikey: CFG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`,
+            Range: `${offset}-${offset + pageSize - 1}`,
+          },
+        });
+        if (!resp.ok) throw new Error(`Supabase HTTP ${resp.status}`);
+        const batch = await resp.json();
+        allRows.push(...batch);
+        if (batch.length < pageSize) break;
+        offset += pageSize;
+      }
+
       return {
         type: "FeatureCollection",
-        features: rows.map((r) => ({
+        features: allRows.map((r) => ({
           type: "Feature",
           id: r.id,
           geometry: r.geojson,
