@@ -1,6 +1,5 @@
 // Configuração do GeoUrban SIGWeb
-// Para ler diretamente do Supabase PostGIS, preencha SUPABASE_URL e SUPABASE_ANON_KEY.
-// Enquanto estiverem vazios, o SIGWeb carrega automaticamente os GeoJSONs locais em ./dados/.
+// Lê diretamente do Supabase PostGIS usando a chave pública (anon/publishable) + RLS.
 
 window.SIGWEB_CONFIG = {
   MUNICIPIO_NOME: "Junco do Seridó - PB",
@@ -8,11 +7,11 @@ window.SIGWEB_CONFIG = {
   INITIAL_CENTER: [-6.998, -36.712],
   INITIAL_ZOOM: 15,
 
-  // Preencher para conectar ao Supabase (somente chave pública anon - nunca service_role):
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  // Projeto Supabase (somente chave pública — nunca service_role):
+  SUPABASE_URL: "https://opwbnukshgujwbakydhl.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_a9tZEaKAhBMWYQY_uvV1IQ_OjN5LJi8",
 
-  // Tiles XYZ locais do ortomosaico (gerados via gdal2tiles):
+  // Tiles XYZ do ortomosaico (servidos junto ao SIGWeb em ./dados/ortomosaico_tiles/):
   ORTHO_TILES_URL: "./dados/ortomosaico_tiles/{z}/{x}/{y}.png",
   ORTHO_MIN_ZOOM: 14,
   ORTHO_MAX_NATIVE_ZOOM: 19,
