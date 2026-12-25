@@ -431,7 +431,13 @@
 
     LAYER_DEFS.forEach((def) => {
       const entry = state.layers[def.key];
-      const count = entry ? entry.geojson.features.length : 0;
+      const countLabel = entry && entry.loaded
+        ? entry.geojson.features.length
+        : entry && entry.loading
+          ? "..."
+          : def.key === "lotes"
+            ? "abrir"
+            : "...";
 
       const card = document.createElement("div");
       card.className = "layer-card";
@@ -448,7 +454,7 @@
             <span>${def.label}</span>
           </label>
           <div class="layer-actions-inline">
-            <span class="count-badge">${count}</span>
+            <span class="count-badge">${countLabel}</span>
             <button class="btn btn-small btn-secondary" data-open-tab="${def.key}" type="button" title="Abrir na tabela">Tab</button>
           </div>
         </div>
@@ -463,9 +469,13 @@
         if (!entry) return;
         entry.def.visible = ev.target.checked;
         if (ev.target.checked) {
-          entry.leafletLayer.addTo(map);
-          if (key === "quadras") ensureQuadrasHatchPattern();
-        } else {
+          if (!entry.loaded) {
+            ensureLayerLoaded(key);
+          } else {
+            entry.leafletLayer.addTo(map);
+            if (key === "quadras") ensureQuadrasHatchPattern();
+          }
+        } else if (entry.leafletLayer) {
           map.removeLayer(entry.leafletLayer);
         }
         if (key === "curvas_nivel") {
@@ -489,11 +499,15 @@
     tabsEl.innerHTML = "";
     LAYER_DEFS.forEach((def) => {
       const entry = state.layers[def.key];
-      const total = entry ? entry.geojson.features.length : 0;
+      const totalLabel = entry && entry.loaded
+        ? `(${entry.geojson.features.length})`
+        : entry && entry.loading
+          ? "(...)"
+          : "";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `tab-btn ${state.activeTab === def.key ? "active" : ""}`;
-      btn.textContent = `${def.label} (${total})`;
+      btn.textContent = `${def.label} ${totalLabel}`.trim();
       btn.addEventListener("click", () => setActiveTab(def.key));
       tabsEl.appendChild(btn);
     });
@@ -511,6 +525,10 @@
     state.currentPage = 1;
     renderTabs();
     renderTableBody();
+    const entry = state.layers[key];
+    if (entry && !entry.loaded) {
+      ensureLayerLoaded(key);
+    }
   }
 
   function renderTableBody() {
@@ -524,6 +542,16 @@
       thead.innerHTML = "";
       tbody.innerHTML = "";
       statusText.textContent = "Camada indisponível.";
+      return;
+    }
+
+    if (!entry.loaded) {
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+      statusText.textContent = entry.loading
+        ? `Carregando ${entry.def.label}...`
+        : `Clique em '${entry.def.label}' para carregar os dados.`;
+      pageInfo.textContent = "1 / 1";
       return;
     }
 
@@ -620,8 +648,8 @@
     }
   });
 
-  function downloadLayerCsv(layerKey) {
-    const entry = state.layers[layerKey];
+  async function downloadLayerCsv(layerKey) {
+    const entry = await ensureLayerLoaded(layerKey);
     if (!entry || !entry.items.length) return;
     const rows = entry.items;
     const cols = Object.keys(rows[0].props || {});
@@ -645,7 +673,9 @@
 
     LAYER_DEFS.forEach((def) => {
       const entry = state.layers[def.key];
-      const count = entry ? entry.geojson.features.length : 0;
+      const countMeta = entry && entry.loaded
+        ? `${entry.geojson.features.length} feição(ões) • `
+        : "";
 
       const card = document.createElement("article");
       card.className = "download-card";
@@ -654,7 +684,7 @@
           <i class="bi bi-layers"></i>
         </div>
         <h3 class="download-card-title">${def.label}</h3>
-        <span class="download-card-meta">${count} feição(ões) • EPSG:31984</span>
+        <span class="download-card-meta">${countMeta}EPSG:31984</span>
         <div class="download-card-links">
           <a
             class="download-link"
@@ -712,36 +742,108 @@
 
   document.getElementById("btn-fit-extent").addEventListener("click", fitCityExtent);
 
+  function reorderVisibleLayers() {
+    const ordered = [...LAYER_DEFS].sort((a, b) => a.order - b.order);
+    for (const def of ordered) {
+      const entry = state.layers[def.key];
+      if (entry && entry.loaded && entry.def.visible && map.hasLayer(entry.leafletLayer)) {
+        entry.leafletLayer.bringToFront();
+      }
+    }
+    if (state.layers.quadras && state.layers.quadras.loaded && state.layers.quadras.def.visible) {
+      ensureQuadrasHatchPattern();
+    }
+  }
+
+  async function ensureLayerLoaded(layerKey) {
+    const entry = state.layers[layerKey];
+    if (!entry) return null;
+    if (entry.loaded) return entry;
+    if (entry.promise) return entry.promise;
+
+    entry.loading = true;
+    renderSidebar();
+    renderTabs();
+    if (state.activeTab === layerKey) renderTableBody();
+
+    entry.promise = (async () => {
+      try {
+        const geojson = await fetchLayerGeoJson(entry.def);
+        const q = state.searchText.trim().toLowerCase();
+        const { leafletLayer, items } = createLeafletLayer(entry.def, geojson, q);
+        entry.geojson = geojson;
+        entry.leafletLayer = leafletLayer;
+        entry.items = items;
+        entry.loaded = true;
+      } catch (err) {
+        console.warn(`Falha ao carregar ${layerKey}:`, err);
+        const empty = { type: "FeatureCollection", features: [] };
+        const { leafletLayer, items } = createLeafletLayer(entry.def, empty);
+        entry.geojson = empty;
+        entry.leafletLayer = leafletLayer;
+        entry.items = items;
+        entry.loaded = true;
+      } finally {
+        entry.loading = false;
+      }
+
+      if (entry.def.visible) {
+        entry.leafletLayer.addTo(map);
+        reorderVisibleLayers();
+      }
+      if (layerKey === "curvas_nivel") {
+        refreshContourLabels();
+      }
+      renderSidebar();
+      renderTabs();
+      renderDownloadsGrid();
+      if (state.activeTab === layerKey) {
+        renderTableBody();
+      }
+      return entry;
+    })();
+
+    return entry.promise;
+  }
+
   async function init() {
     const sourceBadge = document.getElementById("data-source-badge");
     if (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) {
       sourceBadge.textContent = "Fonte: Supabase PostGIS";
     }
 
-    const ordered = [...LAYER_DEFS].sort((a, b) => a.order - b.order);
-    for (const def of ordered) {
-      try {
-        const geojson = await fetchLayerGeoJson(def);
-        const { leafletLayer, items } = createLeafletLayer(def, geojson);
-        state.layers[def.key] = { def, geojson, leafletLayer, items };
-        if (def.visible) {
-          leafletLayer.addTo(map);
-        }
-      } catch (err) {
-        console.warn(`Falha ao carregar ${def.key}:`, err);
-        const empty = { type: "FeatureCollection", features: [] };
-        const { leafletLayer, items } = createLeafletLayer(def, empty);
-        state.layers[def.key] = { def, geojson: empty, leafletLayer, items };
-      }
+    for (const def of LAYER_DEFS) {
+      const empty = { type: "FeatureCollection", features: [] };
+      const { leafletLayer, items } = createLeafletLayer(def, empty);
+      state.layers[def.key] = {
+        def,
+        geojson: empty,
+        leafletLayer,
+        items,
+        loaded: false,
+        loading: false,
+        promise: null,
+      };
     }
 
     renderSidebar();
     renderTabs();
     renderTableBody();
     renderDownloadsGrid();
+
+    // 1. Carrega primeiro em paralelo as camadas iniciais visíveis (Quadras + Logradouros)
+    await Promise.all([
+      ensureLayerLoaded("logradouros"),
+      ensureLayerLoaded("quadras"),
+    ]);
     fitCityExtent();
-    ensureQuadrasHatchPattern();
-    refreshContourLabels();
+
+    // 2. Carrega Curvas de Nível e Drenagem em paralelo em segundo plano;
+    //    Lotes fica sob demanda para carregar somente quando o usuário abrir/ativar.
+    Promise.all([
+      ensureLayerLoaded("curvas_nivel"),
+      ensureLayerLoaded("drenagem"),
+    ]);
   }
 
   init();
