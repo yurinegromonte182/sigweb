@@ -11,7 +11,7 @@
       fillColor: "#10b981",
       fillOpacity: 0.28,
       weight: 1.2,
-      visible: true,
+      visible: false,
       order: 4,
     },
     {
@@ -19,8 +19,8 @@
       label: "Quadras",
       localUrl: "./dados/quadras.geojson",
       color: "#f59e0b",
-      fillColor: "#f59e0b",
-      fillOpacity: 0.08,
+      fillColor: "url(#quadras-hatch)",
+      fillOpacity: 0.78,
       weight: 2.2,
       visible: true,
       order: 3,
@@ -33,7 +33,7 @@
       fillColor: "#0ea5e9",
       fillOpacity: 0.24,
       weight: 1.5,
-      visible: true,
+      visible: false,
       order: 2,
     },
     {
@@ -43,7 +43,7 @@
       color: "#fb923c",
       fillOpacity: 0,
       weight: 1.1,
-      visible: true,
+      visible: false,
       order: 1,
     },
     {
@@ -94,12 +94,12 @@
     opacity: 1.0,
     errorTileUrl:
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  }).addTo(map);
+  });
 
   // Estado das camadas e tabela
   const state = {
     layers: {}, // key -> { def, geojson, leafletLayer, items: [{ id, props, layer }] }
-    activeTab: "lotes",
+    activeTab: "quadras",
     searchText: "",
     filterMap: false,
     currentPage: 1,
@@ -234,6 +234,44 @@
     }
   }
 
+  function ensureQuadrasHatchPattern() {
+    const svgEl = map.getPanes().overlayPane.querySelector("svg");
+    if (!svgEl || svgEl.querySelector("#quadras-hatch")) return;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    let defs = svgEl.querySelector("defs");
+    if (!defs) {
+      defs = document.createElementNS(svgNS, "defs");
+      svgEl.insertBefore(defs, svgEl.firstChild);
+    }
+
+    const pattern = document.createElementNS(svgNS, "pattern");
+    pattern.setAttribute("id", "quadras-hatch");
+    pattern.setAttribute("width", "8");
+    pattern.setAttribute("height", "8");
+    pattern.setAttribute("patternUnits", "userSpaceOnUse");
+    pattern.setAttribute("patternTransform", "rotate(45)");
+
+    const bgRect = document.createElementNS(svgNS, "rect");
+    bgRect.setAttribute("width", "8");
+    bgRect.setAttribute("height", "8");
+    bgRect.setAttribute("fill", "#f59e0b");
+    bgRect.setAttribute("fill-opacity", "0.10");
+
+    const line = document.createElementNS(svgNS, "line");
+    line.setAttribute("x1", "0");
+    line.setAttribute("y1", "0");
+    line.setAttribute("x2", "0");
+    line.setAttribute("y2", "8");
+    line.setAttribute("stroke", "#f59e0b");
+    line.setAttribute("stroke-width", "1.6");
+    line.setAttribute("stroke-opacity", "0.65");
+
+    pattern.appendChild(bgRect);
+    pattern.appendChild(line);
+    defs.appendChild(pattern);
+  }
+
   function featureStyle(def, feature) {
     if (def.key === "curvas_nivel") {
       const elev = getContourElevation(feature.properties) ?? 0;
@@ -351,6 +389,10 @@
       },
     });
 
+    if (def.key === "quadras") {
+      leafletLayer.on("add", ensureQuadrasHatchPattern);
+    }
+
     return { leafletLayer, items };
   }
 
@@ -393,11 +435,16 @@
 
       const card = document.createElement("div");
       card.className = "layer-card";
+      const swatchStyle =
+        def.key === "quadras"
+          ? `background: repeating-linear-gradient(-45deg, ${def.color}, ${def.color} 2px, rgba(245,158,11,0.12) 2px, rgba(245,158,11,0.12) 5px); border: 1.5px solid ${def.color};`
+          : `background:${def.color}`;
+
       card.innerHTML = `
         <div class="layer-header">
           <label class="check-row">
             <input type="checkbox" data-layer-toggle="${def.key}" ${def.visible ? "checked" : ""} />
-            <span class="swatch" style="background:${def.color}"></span>
+            <span class="swatch" style="${swatchStyle}"></span>
             <span>${def.label}</span>
           </label>
           <div class="layer-actions-inline">
@@ -417,6 +464,7 @@
         entry.def.visible = ev.target.checked;
         if (ev.target.checked) {
           entry.leafletLayer.addTo(map);
+          if (key === "quadras") ensureQuadrasHatchPattern();
         } else {
           map.removeLayer(entry.leafletLayer);
         }
@@ -692,6 +740,7 @@
     renderTableBody();
     renderDownloadsGrid();
     fitCityExtent();
+    ensureQuadrasHatchPattern();
     refreshContourLabels();
   }
 
