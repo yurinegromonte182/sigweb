@@ -105,6 +105,7 @@
     currentPage: 1,
     selectedFeatureId: null,
     highlightLayer: L.featureGroup().addTo(map),
+    contourLabelsLayer: L.layerGroup().addTo(map),
   };
 
   const coordsReadout = document.getElementById("coords-readout");
@@ -113,6 +114,7 @@
     coordsReadout.textContent =
       `Lat: ${ll.lat.toFixed(6)} | Lon: ${ll.lng.toFixed(6)} | Zoom: ${map.getZoom()}`;
   });
+  map.on("zoomend moveend", refreshContourLabels);
 
   // Troca de mapa base
   document.querySelectorAll('input[name="basemap"]').forEach((radio) => {
@@ -164,10 +166,78 @@
     `;
   }
 
+  function getContourElevation(props) {
+    const raw = (props || {}).elev ?? (props || {}).ELEV;
+    if (raw === null || raw === undefined || raw === "") return null;
+    const num = Number(raw);
+    return Number.isFinite(num) ? num : null;
+  }
+
+  function getLineMidpointLatLng(layer) {
+    if (!layer || typeof layer.getLatLngs !== "function") return null;
+    const raw = layer.getLatLngs();
+    if (!Array.isArray(raw) || !raw.length) return null;
+
+    // Suporta LineString (LatLng[]) e MultiLineString (LatLng[][])
+    let line = Array.isArray(raw[0]) ? null : raw;
+    if (!line) {
+      let bestLen = -1;
+      for (const part of raw) {
+        if (Array.isArray(part) && part.length > bestLen) {
+          bestLen = part.length;
+          line = part;
+        }
+      }
+    }
+    if (!line || !line.length) return null;
+    return line[Math.floor(line.length / 2)];
+  }
+
+  function refreshContourLabels() {
+    state.contourLabelsLayer.clearLayers();
+    const entry = state.layers.curvas_nivel;
+    if (!entry || !entry.def.visible || !map.hasLayer(entry.leafletLayer)) return;
+
+    const zoom = map.getZoom();
+    if (zoom < 16) return;
+
+    const onlyMasters = zoom < 18;
+    const minSpacingPx = zoom >= 19 ? 58 : 74;
+    const viewBounds = map.getBounds().pad(0.08);
+    const placedPoints = [];
+
+    for (const item of entry.items) {
+      const elev = getContourElevation(item.props);
+      if (elev === null) continue;
+      const isMaster = Math.abs(elev % 5) < 0.001;
+      if (onlyMasters && !isMaster) continue;
+
+      const mid = getLineMidpointLatLng(item.layer);
+      if (!mid || !viewBounds.contains(mid)) continue;
+
+      const pt = map.latLngToLayerPoint(mid);
+      const collides = placedPoints.some(
+        (prev) => Math.hypot(pt.x - prev.x, pt.y - prev.y) < minSpacingPx
+      );
+      if (collides) continue;
+
+      placedPoints.push(pt);
+      const labelText = Number.isInteger(elev) ? String(elev) : elev.toFixed(1);
+      const icon = L.divIcon({
+        className: `contour-elev-label${isMaster ? " is-master" : ""}`,
+        html: `<span>${labelText}</span>`,
+        iconSize: null,
+      });
+      L.marker(mid, { icon, interactive: false, keyboard: false }).addTo(
+        state.contourLabelsLayer
+      );
+    }
+  }
+
   function featureStyle(def, feature) {
     if (def.key === "curvas_nivel") {
-      const elev = Number((feature.properties || {}).ELEV ?? (feature.properties || {}).elev ?? 0);
-      const isMaster = elev % 5 === 0;
+      const elev = getContourElevation(feature.properties) ?? 0;
+      const isMaster = Math.abs(elev % 5) < 0.001;
       return {
         color: isMaster ? "#ea580c" : "#fb923c",
         weight: isMaster ? 1.8 : 0.85,
@@ -310,6 +380,7 @@
     entry.leafletLayer = leafletLayer;
     entry.items = items;
     if (wasOnMap) entry.leafletLayer.addTo(map);
+    if (layerKey === "curvas_nivel") refreshContourLabels();
   }
 
   function renderSidebar() {
@@ -348,6 +419,9 @@
           entry.leafletLayer.addTo(map);
         } else {
           map.removeLayer(entry.leafletLayer);
+        }
+        if (key === "curvas_nivel") {
+          refreshContourLabels();
         }
       });
     });
@@ -560,6 +634,7 @@
     renderTabs();
     renderTableBody();
     fitCityExtent();
+    refreshContourLabels();
   }
 
   init();

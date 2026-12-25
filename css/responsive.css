@@ -206,4 +206,9 @@
     max-width: 240px;
     overflow-x: auto;
   }
+
+  .contour-elev-label {
+    font-size: 9px;
+    padding: 1px 3px;
+  }
 }
