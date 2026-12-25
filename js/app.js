@@ -33,7 +33,7 @@
       fillColor: "#0ea5e9",
       fillOpacity: 0.24,
       weight: 1.5,
-      visible: false,
+      visible: true,
       order: 2,
     },
     {
@@ -94,7 +94,7 @@
     opacity: 1.0,
     errorTileUrl:
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  });
+  }).addTo(map);
 
   // Estado das camadas e tabela
   const state = {
