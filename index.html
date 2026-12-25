@@ -98,6 +98,20 @@
           <span class="d-none d-sm-inline">Centralizar</span>
         </button>
 
+        <!-- Download dos dados espaciais -->
+        <button
+          id="btn-open-downloads"
+          class="btn btn-secondary"
+          type="button"
+          data-bs-toggle="modal"
+          data-bs-target="#downloads-modal"
+          title="Download dos dados espaciais (Shapefile, DXF e CSV)"
+          aria-label="Download dos dados espaciais"
+        >
+          <i class="bi bi-cloud-arrow-down"></i>
+          <span class="d-none d-md-inline">Download dos dados espaciais</span>
+        </button>
+
         <!-- Tabela de atributos -->
         <button
           id="btn-toggle-table"
@@ -292,15 +306,6 @@
               </button>
 
               <button
-                id="table-export-csv"
-                class="btn btn-small btn-secondary"
-                type="button"
-              >
-                <i class="bi bi-download"></i>
-                CSV
-              </button>
-
-              <button
                 id="table-close-btn"
                 class="btn btn-small btn-secondary"
                 type="button"
@@ -359,6 +364,44 @@
 
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- Modal: Download dos dados espaciais -->
+  <div
+    class="modal fade"
+    id="downloads-modal"
+    tabindex="-1"
+    aria-labelledby="downloads-modal-title"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content downloads-modal-content">
+        <div class="modal-header downloads-modal-header">
+          <div class="downloads-heading-wrap">
+            <h2 class="modal-title downloads-title" id="downloads-modal-title">
+              DADOS ESPACIAIS - ARQUIVOS PARA DOWNLOAD
+            </h2>
+            <div class="downloads-divider"><span></span></div>
+            <p class="downloads-subtitle">
+              Arquivos cartográficos de Junco do Seridó - PB em
+              <strong>SIRGAS 2000 / UTM 24S (EPSG:31984)</strong> — formatos
+              <strong>Shapefile (.zip)</strong>, <strong>DXF (CAD)</strong> e
+              <strong>CSV</strong>.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-close btn-close-white"
+            data-bs-dismiss="modal"
+            aria-label="Fechar"
+          ></button>
+        </div>
+
+        <div class="modal-body downloads-modal-body">
+          <div id="downloads-cards-grid" class="downloads-grid"></div>
+        </div>
+      </div>
     </div>
   </div>
 

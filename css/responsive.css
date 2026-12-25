@@ -211,4 +211,25 @@
     font-size: 9px;
     padding: 1px 3px;
   }
+
+  .downloads-heading-wrap {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .downloads-divider {
+    margin: 8px 0;
+  }
+
+  .downloads-divider span {
+    margin: 0;
+  }
+
+  .downloads-title {
+    font-size: 16px;
+  }
+
+  .downloads-modal-body {
+    padding: 14px;
+  }
 }

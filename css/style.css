@@ -429,3 +429,134 @@ tbody td {
   color: #fff7ed;
   border-color: rgba(234, 88, 12, 0.85);
 }
+
+/* Modal e cards de Download dos dados espaciais */
+.downloads-modal-content {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.downloads-modal-header {
+  border-bottom: 1px solid var(--border);
+  padding: 20px 24px 16px;
+  align-items: flex-start;
+}
+
+.downloads-heading-wrap {
+  flex: 1;
+  text-align: center;
+  padding-left: 24px;
+}
+
+.downloads-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #e2e8f0;
+}
+
+.downloads-divider {
+  width: 140px;
+  height: 2px;
+  background: var(--border);
+  margin: 10px auto;
+  position: relative;
+}
+
+.downloads-divider span {
+  display: block;
+  width: 44px;
+  height: 3px;
+  background: #38bdf8;
+  margin: 0 auto;
+  transform: translateY(-0.5px);
+}
+
+.downloads-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.downloads-modal-body {
+  padding: 22px 24px 26px;
+  background: var(--bg);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+.downloads-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.download-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.download-card:hover {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+}
+
+.download-card-icon {
+  font-size: 22px;
+  color: #38bdf8;
+  line-height: 1;
+}
+
+.download-card-title {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.download-card-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.download-card-links {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.download-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #38bdf8;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.download-link:hover {
+  color: #7dd3fc;
+  text-decoration: underline;
+}
+
+.download-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}

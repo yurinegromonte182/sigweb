@@ -572,9 +572,10 @@
     }
   });
 
-  document.getElementById("table-export-csv").addEventListener("click", () => {
-    const rows = getFilteredItems(state.activeTab);
-    if (!rows.length) return;
+  function downloadLayerCsv(layerKey) {
+    const entry = state.layers[layerKey];
+    if (!entry || !entry.items.length) return;
+    const rows = entry.items;
     const cols = Object.keys(rows[0].props || {});
     const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const lines = [
@@ -584,9 +585,65 @@
     const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${state.activeTab}_filtrado.csv`;
+    a.download = `${layerKey}.csv`;
     a.click();
-  });
+    URL.revokeObjectURL(a.href);
+  }
+
+  function renderDownloadsGrid() {
+    const grid = document.getElementById("downloads-cards-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    LAYER_DEFS.forEach((def) => {
+      const entry = state.layers[def.key];
+      const count = entry ? entry.geojson.features.length : 0;
+
+      const card = document.createElement("article");
+      card.className = "download-card";
+      card.innerHTML = `
+        <div class="download-card-icon">
+          <i class="bi bi-layers"></i>
+        </div>
+        <h3 class="download-card-title">${def.label}</h3>
+        <span class="download-card-meta">${count} feição(ões) • EPSG:31984</span>
+        <div class="download-card-links">
+          <a
+            class="download-link"
+            href="./dados/downloads/${def.key}_shapefile.zip"
+            download="${def.key}_shapefile.zip"
+          >
+            <i class="bi bi-map"></i>
+            <span>Shapefile</span>
+          </a>
+          <a
+            class="download-link"
+            href="./dados/downloads/${def.key}.dxf"
+            download="${def.key}.dxf"
+          >
+            <i class="bi bi-bounding-box"></i>
+            <span>DXF</span>
+          </a>
+          <button
+            class="download-link download-link-btn"
+            type="button"
+            data-download-csv="${def.key}"
+          >
+            <i class="bi bi-table"></i>
+            <span>CSV</span>
+          </button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll("[data-download-csv]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        const key = ev.currentTarget.getAttribute("data-download-csv");
+        downloadLayerCsv(key);
+      });
+    });
+  }
 
   document.getElementById("btn-toggle-table").addEventListener("click", () => {
     document.getElementById("attribute-panel").classList.toggle("collapsed");
@@ -633,6 +690,7 @@
     renderSidebar();
     renderTabs();
     renderTableBody();
+    renderDownloadsGrid();
     fitCityExtent();
     refreshContourLabels();
   }
